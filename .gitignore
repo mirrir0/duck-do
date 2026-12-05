@@ -3,8 +3,8 @@
 #   ~/src/duckdb-quack  — cloned and patched before the build
 # Neither is expected inside this directory; these ignore the usual in-tree
 # locations if someone puts them there.
-duckdb-wasm/
-duckdb-quack/
+/duckdb-wasm/
+/duckdb-quack/
 
 node_modules/
 dist/
