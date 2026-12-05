@@ -28,7 +28,7 @@ aside. A Worker cannot load an extension at runtime, so an extension that is not
 linked is an extension that does not exist; that is why `read_json` and
 `read_parquet` work here and did not in 1.4.
 
-`../PATCHES.md` explains every patch. In short: `0012` ports `lib/` to DuckDB
+`../../PATCHES.md` explains every patch. In short: `0012` ports `lib/` to DuckDB
 2.0.1 (including the `useDirectIO` mapping below), `0013` moves nanoarrow to
 upstream `main`, `0014`/`0016` add the JSPI transport and the quack seam,
 `0017`–`0019` statically link the extensions. DuckDB **core** needs no patches at

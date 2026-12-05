@@ -1,8 +1,8 @@
 # Quack, patched for wasm
 
-Quack is DuckDB's own client/server protocol, and the reason durelate's DuckDB
-engine can write through a live link. This directory holds the changes that make
-it run inside a Worker.
+Quack is DuckDB's own client/server protocol, and the reason a DuckDB database
+can write through a live link. This directory holds the changes that make it run
+inside a Worker.
 
 The design is in [`docs/QUACK.md`](../../docs/QUACK.md). What is here:
 
