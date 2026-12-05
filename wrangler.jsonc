@@ -1,0 +1,14 @@
+{
+  // The in-workerd test environment. The module is a `CompiledWasm` binding and
+  // `seed.data` is a `Data` blob; nothing is fetched and nothing runs in a
+  // Web Worker. `test/worker.ts` is an empty fetch handler — the tests import
+  // the bindings directly and never route through it.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "duckdb-wasm-do",
+  "main": "test/worker.ts",
+  "compatibility_date": "2026-11-02",
+  "rules": [
+    { "type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": false },
+    { "type": "Data", "globs": ["**/*.data"], "fallthrough": false }
+  ]
+}

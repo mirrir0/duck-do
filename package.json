@@ -1,0 +1,32 @@
+{
+  "name": "duckdb-durable-object",
+  "version": "1.0.0",
+  "description": "DuckDB's wasm build, patched and packaged to run in a Cloudflare Durable Object",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "bash scripts/duckdb-build.sh",
+    "build:sync": "bash scripts/duckdb-build.sh --sync",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.25.1",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.25.1",
+  "dependencies": {
+    "apache-arrow": "^21.2.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.2",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.169.1"
+  }
+}

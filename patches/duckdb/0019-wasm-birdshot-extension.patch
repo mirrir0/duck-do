@@ -1,0 +1,87 @@
+diff --git a/extension_config_wasm.cmake b/extension_config_wasm.cmake
+--- a/extension_config_wasm.cmake
++++ b/extension_config_wasm.cmake
+@@ -52,3 +52,20 @@
+ if(DEFINED ENV{DUCKDB_RELATE_DIR})
+   duckdb_extension_load(relate SOURCE_DIR $ENV{DUCKDB_RELATE_DIR})
+ endif()
++
++# Birdshot, statically linked.
++#
++# This is the enforcement path itself: the auth/authz hooks, the grant store and
++# the audit ring, compiled into the module that answers the statement. A Worker
++# cannot load an extension at runtime, so an extension that is not linked here is
++# an extension that does not exist — and a host with no enforcement is a host with
++# no policy.
++#
++# OpenSSL is not part of this build, because a Worker has none. Birdshot's JWT
++# verifiers compile out and refuse; the host authenticates the caller and asserts
++# the session instead (birdshot_assert_session), which is the same binding a
++# verified token produces. That is sound here and only here: a Durable Object has
++# no engine socket for an agent to present a token on.
++if(DEFINED ENV{DUCKDB_BIRDSHOT_DIR})
++  duckdb_extension_load(birdshot SOURCE_DIR $ENV{DUCKDB_BIRDSHOT_DIR})
++endif()
+diff --git a/lib/CMakeLists.txt b/lib/CMakeLists.txt
+--- a/lib/CMakeLists.txt
++++ b/lib/CMakeLists.txt
+@@ -318,6 +318,13 @@
+   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DDUCKDB_RELATE_EXTENSION")
+ endif()
+ 
++if(DEFINED ENV{DUCKDB_BIRDSHOT_DIR})
++  # Birdshot, for the same reason: its hooks and its grant-store functions are
++  # registered by its entry point, and an entry point nobody calls registers
++  # nothing — the module would load, answer queries, and enforce nothing.
++  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DDUCKDB_BIRDSHOT_EXTENSION")
++endif()
++
+ # ---------------------------------------------------------------------------
+ # Emscripten
+ 
+diff --git a/lib/cmake/duckdb.cmake b/lib/cmake/duckdb.cmake
+--- a/lib/cmake/duckdb.cmake
++++ b/lib/cmake/duckdb.cmake
+@@ -29,6 +29,9 @@
+ if(DEFINED ENV{DUCKDB_RELATE_DIR})
+   list(APPEND DUCKDB_STATICALLY_LINKED relate)
+ endif()
++if(DEFINED ENV{DUCKDB_BIRDSHOT_DIR})
++  list(APPEND DUCKDB_STATICALLY_LINKED birdshot)
++endif()
+ string(REPLACE ";" "$<SEMICOLON>" DUCKDB_STATICALLY_LINKED_PACKED "${DUCKDB_STATICALLY_LINKED}")
+ 
+ # Version DuckDB reports and uses as extension folder, e.g. v2.0.0-alpha44357 (empty: derived by DuckDB)
+@@ -132,6 +135,9 @@
+ if(DEFINED ENV{DUCKDB_RELATE_DIR})
+   target_link_libraries(duckdb INTERFACE ${install_dir}/lib/librelate_extension.a)
+ endif()
++if(DEFINED ENV{DUCKDB_BIRDSHOT_DIR})
++  target_link_libraries(duckdb INTERFACE ${install_dir}/lib/libbirdshot_extension.a)
++endif()
+ 
+ target_include_directories(
+   duckdb
+diff --git a/lib/src/webdb.cc b/lib/src/webdb.cc
+--- a/lib/src/webdb.cc
++++ b/lib/src/webdb.cc
+@@ -88,6 +88,9 @@
+ #endif
+ #if defined(DUCKDB_RELATE_EXTENSION)
+ extern "C" int32_t duckdb_extension_relate_describe(duckdb_extension_descriptor* descriptor);
++#endif
++#if defined(DUCKDB_BIRDSHOT_EXTENSION)
++extern "C" int32_t duckdb_extension_birdshot_describe(duckdb_extension_descriptor* descriptor);
+ #endif
+ namespace duckdb {
+ 
+@@ -105,6 +108,9 @@
+ #if defined(DUCKDB_RELATE_EXTENSION)
+         duckdb_register_static_extension(duckdb_extension_relate_describe);
+ #endif
++#if defined(DUCKDB_BIRDSHOT_EXTENSION)
++        duckdb_register_static_extension(duckdb_extension_birdshot_describe);
++#endif
+     }
+ } _static_extensions_init;
+ }  // namespace
