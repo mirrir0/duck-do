@@ -1,14 +1,24 @@
 {
-  // The in-workerd test environment. The module is a `CompiledWasm` binding and
-  // `seed.data` is a `Data` blob; nothing is fetched and nothing runs in a
-  // Web Worker. `test/worker.ts` is an empty fetch handler — the tests import
-  // the bindings directly and never route through it.
+  // The deployed proof: one Worker, one Durable Object, one DuckDB database.
+  //
+  // The module is a `CompiledWasm` binding and `seed.data` is a `Data` blob, so
+  // nothing is fetched at startup. `nodejs_compat` is on because emscripten's
+  // glue contains a dead `require("node:fs")`; the build script rewrites
+  // `ENVIRONMENT_IS_NODE` to `false`, so the branch is never taken.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "duckdb-wasm-do",
-  "main": "test/worker.ts",
+  "name": "duck-do",
+  "main": "src/worker.ts",
   "compatibility_date": "2026-11-02",
+  "compatibility_flags": ["nodejs_compat"],
   "rules": [
     { "type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": false },
     { "type": "Data", "globs": ["**/*.data"], "fallthrough": false }
-  ]
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "DUCKDB", "class_name": "DuckDBObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DuckDBObject"] }],
+  "vars": {
+    "MAX_ROWS": "1000"
+  }
 }

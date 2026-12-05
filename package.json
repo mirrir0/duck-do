@@ -6,6 +6,10 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "bash scripts/deploy.sh",
+    "proof": "node examples/proof.mjs",
+    "setup": "bash scripts/setup.sh",
     "build": "bash scripts/duckdb-build.sh",
     "build:sync": "bash scripts/duckdb-build.sh --sync",
     "typecheck": "tsc --noEmit",

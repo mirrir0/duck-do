@@ -7,11 +7,13 @@
 /duckdb-quack/
 
 node_modules/
+.venv/
 dist/
 *.log
 .DS_Store
 .env
 .env.*
+.dev.vars
 
 # wrangler/vitest local state
 .wrangler/

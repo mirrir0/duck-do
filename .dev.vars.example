@@ -1,0 +1,3 @@
+# Local `pnpm dev`. Copy to `.dev.vars` (gitignored) or let scripts/deploy.sh
+# create it. This is the host's admin credential, not the quack token.
+ADMIN_TOKEN=dev-token
