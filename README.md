@@ -118,6 +118,28 @@ local DuckDB ──quack──▶ POST /quack ──▶ Worker ──▶ DuckDBO
 
 The long version of the quack port is in [`docs/QUACK.md`](./docs/QUACK.md).
 
+## As a library
+
+`duck-do` is also a dependency. `src/index.ts` exports:
+
+- `DuckDB` — the in-thread binding: `open`, `query`, `queryAsync`, `snapshot`,
+  `restore`, `quackHandle`.
+- `DuckDBStore` — the binding plus an image in key-value storage and a quack
+  server. Give it a `get`/`put`/`delete` store (a Durable Object's `ctx.storage`
+  qualifies) and it opens, restores, persists and answers quack.
+- `signS3Request` / `s3Url` — host-side SigV4 for remote reads.
+
+```ts
+import { DuckDBStore } from "duck-do";
+
+const store = new DuckDBStore({ storage: ctx.storage, path: "/data/app.duckdb" });
+await store.open();
+store.query("CREATE TABLE t (x INTEGER)");
+await store.persist();
+```
+
+`durelate` uses this to put a DuckDB relational side next to a Relate graph.
+
 ## The build
 
 `src/duckdb-wasm/` is a build of DuckDB, not a hand-edited artifact.

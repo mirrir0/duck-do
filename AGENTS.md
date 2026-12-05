@@ -36,7 +36,9 @@ Read both before changing engine-level code.
 
 ```
 src/worker.ts              the Worker router (public /quack, admin /token, /query, /flush)
-src/do.ts                  DuckDBObject: module, connection, image, quack server, persistence
+src/do.ts                  DuckDBObject: routes + alarm around DuckDBStore
+src/store.ts               DuckDBStore: module, image in KV, quack server
+src/index.ts               the library surface (DuckDB, DuckDBStore, SigV4)
 src/duckdb-wasm/           the vendored module + bindings.ts + sigv4.ts + seed.data
 patches/duckdb/            patches applied to duckdb-wasm (and its duckdb submodule)
 patches/quack/             patches applied to duckdb-quack

@@ -1,5 +1,5 @@
 {
-  "name": "duckdb-durable-object",
+  "name": "duck-do",
   "version": "1.0.0",
   "description": "DuckDB's wasm build, patched and packaged to run in a Cloudflare Durable Object",
   "private": true,
@@ -32,5 +32,12 @@
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",
     "wrangler": "^4.169.1"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./bindings": "./src/duckdb-wasm/bindings.ts",
+    "./store": "./src/store.ts",
+    "./object": "./src/do.ts",
+    "./package.json": "./package.json"
   }
 }

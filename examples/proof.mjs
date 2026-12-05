@@ -92,6 +92,9 @@ if (connect) {
     "INSTALL quack;",
     "LOAD quack;",
     info.attach,
+    // Warm the remote catalog before a write: the first statement after
+    // ATTACH can see an empty table while the catalog loads.
+    "SELECT count(*) FROM remote.proof;",
     "DELETE FROM remote.proof WHERE id = 2;",
     "INSERT INTO remote.proof (id, note) VALUES (2, 'hello from local duckdb');",
     "SELECT id, note FROM remote.proof ORDER BY id;",
@@ -106,6 +109,7 @@ if (connect) {
     "con.execute('INSTALL quack')",
     "con.execute('LOAD quack')",
     "con.execute(f\"ATTACH '{address}' AS remote (TYPE quack, TOKEN '{token}')\")",
+    "con.execute('SELECT count(*) FROM remote.proof')",
     "con.execute('DELETE FROM remote.proof WHERE id = 2')",
     "con.execute(\"INSERT INTO remote.proof (id, note) VALUES (2, 'hello from local duckdb')\")",
     "print(con.execute('SELECT id, note FROM remote.proof ORDER BY id').fetchall())",
@@ -116,7 +120,7 @@ if (connect) {
     const version = cli.stdout.trim();
     console.log(`Local CLI: ${version}`);
     if (version.includes("v2.0.1")) {
-      const run = spawnSync("duckdb", ["-c", sql], { stdio: "inherit" });
+      const run = spawnSync("duckdb", ["-no-agent", "-c", sql], { stdio: "inherit" });
       if (run.status === 0) process.exit(0);
     } else {
       console.log("The CLI is not 2.0.1, so its quack extension speaks a different");
