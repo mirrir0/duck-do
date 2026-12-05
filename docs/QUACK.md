@@ -144,7 +144,7 @@ ROLLBACK;   -- nothing was added, on either side
 ```
 
 The host's HTTP endpoint supplies the token and the routing header; the module
-supplies `quackHandle()` and the per-statement choice of entry point.
+supplies `quackHandleAsync()` and the per-statement choice of entry point.
 
 ## What it does not do
 
@@ -174,7 +174,7 @@ supplies `quackHandle()` and the per-statement choice of entry point.
 | `patches/duckdb/0014` | static-link list, archive, describe registration, the `duckdb_web_quack_*` seam and `duckdb_web_query_run_async` |
 | `patches/duckdb/0015` | quack no longer needs vcpkg; OpenSSL was only for the listener |
 | `patches/duckdb/0016` | the suspending `fetch` transport (`lib/src/host_bridge.js`) and one `HostFetch` in `lib/src/http_wasm.cc` |
-| `src/duckdb-wasm/bindings.ts` | `quackHandle()`, `queryAsync()`, and the buffer-backed filesystem |
+| `src/duckdb-wasm/bindings.ts` | `quackHandleAsync()`, `queryAsync()`, and the buffer-backed filesystem |
 
 Tests: `test/workerd/quack.test.ts` (protocol, against a second instance),
 `test/workerd/http-jspi.test.ts` (the transport, against a real host),

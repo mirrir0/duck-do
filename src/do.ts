@@ -86,7 +86,7 @@ export class DuckDBObject extends DurableObject<Env> {
     const peer = request.headers.get("x-peer") ?? "unknown";
     let response: Uint8Array;
     try {
-      response = store.quackHandle(body, peer);
+      response = await store.quackHandleAsync(body, peer);
     } catch (error) {
       return json({ error: error instanceof Error ? error.message : String(error) }, 500);
     }

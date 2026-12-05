@@ -139,10 +139,16 @@ export class DuckDBStore {
    * The server is created on first use with this store's token; a cold start
    * recreates it from the stored token.
    */
-  quackHandle(request: Uint8Array, peer: string): Uint8Array {
+  /**
+   * Answer one quack request on the entry point that may suspend.
+   *
+   * A quack statement can itself reach the network (`cypher(url, …)` on the
+   * remote DuckDB does), so the server must run through the promising export.
+   */
+  async quackHandleAsync(request: Uint8Array, peer: string): Promise<Uint8Array> {
     if (!this.#db) throw new Error("duckdb: store is not open");
     if (!this.#token) throw new Error("duckdb: store has no quack token");
-    return this.#db.quackHandle(request, peer, this.#token);
+    return this.#db.quackHandleAsync(request, peer, this.#token);
   }
 
   /**

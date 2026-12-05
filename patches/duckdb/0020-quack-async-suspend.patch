@@ -1,0 +1,21 @@
+--- a/lib/CMakeLists.txt
++++ b/lib/CMakeLists.txt
+@@ -182,7 +182,7 @@
+   # JSPI: a Worker has no synchronous HTTP, so the transport suspends the wasm
+   # stack on a fetch. Only the exports named here are wrapped with
+   # WebAssembly.promising; everything else keeps its synchronous signature.
+-  set(WASM_LINK_FLAGS "${WASM_LINK_FLAGS} -s JSPI -s JSPI_EXPORTS=duckdb_web_query_run_async --js-library ${CMAKE_SOURCE_DIR}/src/host_bridge.js")
++  set(WASM_LINK_FLAGS "${WASM_LINK_FLAGS} -s JSPI -s JSPI_EXPORTS=duckdb_web_query_run_async,duckdb_web_quack_handle --js-library ${CMAKE_SOURCE_DIR}/src/host_bridge.js")
+ endif()
+ 
+ # ---------------------------------------------------------------------------
+--- a/lib/src/webdb_api.cc
++++ b/lib/src/webdb_api.cc
+@@ -319,6 +319,7 @@
+ /// Answer one quack request, returning malloc'd bytes the caller must release
+ EMSCRIPTEN_KEEPALIVE uint8_t* duckdb_web_quack_handle(void* server, const uint8_t* request, size_t request_length, const char* peer,
+                                  size_t* response_length) {
++    web::ScopedSuspend allow;
+     return quack_web_handle(server, request, request_length, peer, response_length);
+ }
+ EMSCRIPTEN_KEEPALIVE void duckdb_web_quack_free(void* buffer) { quack_web_free(buffer); }

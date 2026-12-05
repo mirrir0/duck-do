@@ -231,7 +231,6 @@ var DuckDB = (() => {
             abort("missing function: _emval_run_destructors")
         }
         __emval_run_destructors.stub = true;
-        var HEAP32;
         var stringToUTF8Array = (str, heap, outIdx, maxBytesToWrite) => {
             outIdx >>>= 0;
             if (!(maxBytesToWrite > 0)) return 0;
@@ -264,6 +263,7 @@ var DuckDB = (() => {
             return outIdx - startIdx
         };
         var stringToUTF8 = (str, outPtr, maxBytesToWrite) => stringToUTF8Array(str, HEAPU8, outPtr, maxBytesToWrite);
+        var HEAP32;
         var HEAPU32;
         var _emscripten_get_now = () => performance.now();
         var _emscripten_date_now = () => Date.now();
@@ -368,7 +368,7 @@ var DuckDB = (() => {
                     }
             },
             instrumentWasmExports(exports) {
-                var exportPattern = /^(duckdb_web_query_run_async|main|__main_argc_argv)$/;
+                var exportPattern = /^(duckdb_web_query_run_async|duckdb_web_quack_handle|main|__main_argc_argv)$/;
                 Asyncify.asyncExports = new Set;
                 var ret = {};
                 for (let [x, original] of Object.entries(exports))
@@ -670,23 +670,6 @@ var DuckDB = (() => {
             _emval_get_global: __emval_get_global,
             _emval_invoke: __emval_invoke,
             _emval_run_destructors: __emval_run_destructors,
-            _gmtime_js: function(time, tmPtr) {
-                time = bigintToI53Checked(time);
-                tmPtr >>>= 0;
-                var date = new Date(time * 1e3);
-                if (isNaN(date.getTime())) return 1;
-                HEAP32[tmPtr >>> 2 >>> 0] = date.getUTCSeconds();
-                HEAP32[tmPtr + 4 >>> 2 >>> 0] = date.getUTCMinutes();
-                HEAP32[tmPtr + 8 >>> 2 >>> 0] = date.getUTCHours();
-                HEAP32[tmPtr + 12 >>> 2 >>> 0] = date.getUTCDate();
-                HEAP32[tmPtr + 16 >>> 2 >>> 0] = date.getUTCMonth();
-                HEAP32[tmPtr + 20 >>> 2 >>> 0] = date.getUTCFullYear() - 1900;
-                HEAP32[tmPtr + 24 >>> 2 >>> 0] = date.getUTCDay();
-                var start = Date.UTC(date.getUTCFullYear(), 0, 1, 0, 0, 0, 0);
-                var yday = (date.getTime() - start) / 864e5 | 0;
-                HEAP32[tmPtr + 28 >>> 2 >>> 0] = yday;
-                return 0
-            },
             _mmap_js: function(len, prot, flags, fd, offset, allocated, addr) {
                 len >>>= 0;
                 offset = bigintToI53Checked(offset);

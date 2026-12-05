@@ -896,9 +896,39 @@ export class DuckDB {
    * bytes are written back. The protocol itself is the extension's — nothing
    * above this line parses it.
    */
-  quackHandle(request: Uint8Array, peer: string, token: string): Uint8Array {
+  /**
+   * Answer one quack request on the entry point that may suspend.
+   *
+   * A quack statement can itself reach the network — `cypher(url, …)` inside a
+   * remote DuckDB does — and the transport may only suspend from an export
+   * wrapped with `WebAssembly.promising`. `duckdb_web_quack_handle` is in
+   * `JSPI_EXPORTS`, so this returns a promise that settles when the statement
+   * finishes rather than when it starts.
+   */
+  async quackHandleAsync(request: Uint8Array, peer: string, token: string): Promise<Uint8Array> {
+    const server = this.#quackServerFor(token);
     const mod = this.#mod;
+    const sizeAt = mod._malloc(4);
+    const requestAt = mod._malloc(Math.max(request.byteLength, 1));
+    try {
+      mod.HEAPU8.set(request, requestAt);
+      const responseAt = (await mod.ccall(
+        "duckdb_web_quack_handle",
+        "number",
+        ["number", "number", "number", "string", "number"],
+        [server, requestAt, request.byteLength, peer, sizeAt],
+        { async: true },
+      )) as number;
+      return this.#quackResponse(responseAt, sizeAt);
+    } finally {
+      mod._free(requestAt);
+      mod._free(sizeAt);
+    }
+  }
+
+  #quackServerFor(token: string): number {
     if (!this.#quackServer) {
+      const mod = this.#mod;
       this.#quackServer = mod.ccall(
         "duckdb_web_quack_server_create",
         "number",
@@ -910,26 +940,17 @@ export class DuckDB {
         throw new DuckDBError(`duckdb: could not start the quack server: ${why || "unknown reason"}`);
       }
     }
-    const sizeAt = mod._malloc(4);
-    const requestAt = mod._malloc(Math.max(request.byteLength, 1));
-    try {
-      mod.HEAPU8.set(request, requestAt);
-      const responseAt = mod.ccall(
-        "duckdb_web_quack_handle",
-        "number",
-        ["number", "number", "number", "string", "number"],
-        [this.#quackServer, requestAt, request.byteLength, peer, sizeAt],
-      ) as number;
-      if (!responseAt) throw new DuckDBError("duckdb: quack request failed");
-      // Read after the call: a growing heap replaces the buffer behind HEAPU8.
-      const size = new DataView(mod.HEAPU8.buffer, sizeAt, 4).getUint32(0, true);
-      const response = mod.HEAPU8.slice(responseAt, responseAt + size);
-      mod.ccall("duckdb_web_quack_free", null, ["number"], [responseAt]);
-      return response;
-    } finally {
-      mod._free(requestAt);
-      mod._free(sizeAt);
-    }
+    return this.#quackServer;
+  }
+
+  #quackResponse(responseAt: number, sizeAt: number): Uint8Array {
+    const mod = this.#mod;
+    if (!responseAt) throw new DuckDBError("duckdb: quack request failed");
+    // Read after the call: a growing heap replaces the buffer behind HEAPU8.
+    const size = new DataView(mod.HEAPU8.buffer, sizeAt, 4).getUint32(0, true);
+    const response = mod.HEAPU8.slice(responseAt, responseAt + size);
+    mod.ccall("duckdb_web_quack_free", null, ["number"], [responseAt]);
+    return response;
   }
 
   close(): void {

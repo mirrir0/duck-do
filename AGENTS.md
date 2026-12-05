@@ -112,7 +112,7 @@ plan's script limit is 3 MB gzipped).
 
 **The module.** `src/duckdb-wasm/duckdb-base.wasm` is DuckDB 2.0.1 compiled to
 wasm_eh, `FILESYSTEM=0`, with `json`, `parquet`, `autocomplete`, `nanoarrow`,
-`core_functions` and (when built in) `quack`, `relate`, `birdshot` statically
+`core_functions`, `quack`, `relate`, and optionally `birdshot`, statically
 linked. `duckdb-base.js` is emscripten's glue, rewritten to an ES module with
 `ENVIRONMENT_IS_NODE = false`.
 
@@ -128,7 +128,7 @@ chunked image in `ctx.storage`. It exposes four routes: `/quack`, `/token`,
 is.
 
 **Quack.** `quack` is DuckDB's storage-extension protocol. The object's quack
-server has no listener: `DuckDB.quackHandle(bytes, peer, token)` is the whole
+server has no listener: `DuckDB.quackHandleAsync(bytes, peer, token)` is the whole
 seam. The Worker forwards `POST /quack` bytes and writes the response back with
 `content-type: application/vnd.duckdb`. The quack token is checked *inside* the
 protocol, so `/quack` is not behind `ADMIN_TOKEN`.

@@ -22,6 +22,8 @@ export interface DuckDBWasmModule {
     returnType: string | null,
     argTypes: string[],
     args: unknown[],
+    /** `{ async: true }` for a JSPI export; the result is then a promise. */
+    opts?: { async?: boolean },
   ): unknown;
 }
 

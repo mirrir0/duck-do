@@ -16,7 +16,7 @@ has only a getter`) — the module namespace is not writable.
 | emscripten | `6.0.13` |
 | mode | `relsize` / `base` — `-Oz`, single-threaded, **wasm_eh**, `FILESYSTEM=0` |
 | size | 27.5 MB raw, ~7.7 MB gzipped |
-| extensions | `json`, `parquet`, `autocomplete`, `nanoarrow`, `core_functions`, plus `quack`, `relate`, `birdshot` when their sources are present |
+| extensions | `json`, `parquet`, `autocomplete`, `nanoarrow`, `core_functions`, plus `quack` and `relate`; `birdshot` only when `DUCKDB_BIRDSHOT_DIR` is set |
 | seed | `seed.data` — a blank database written by **DuckDB 2.0.1**, 12 KB |
 
 `wasm_mvp` was **discontinued in 2.0.1**: core extensions are no longer built for
@@ -190,7 +190,7 @@ Three things cost most of the time here, in case they come up again:
 
 ## Patches
 
-See `../../PATCHES.md`. The live set is `patches/duckdb/0012`–`0019` plus
+See `../../PATCHES.md`. The live set is `patches/duckdb/0012`–`0020` plus
 `patches/quack/0002`; the 1.4 set under `patches/duckdb/obsolete-1.4/` is the
 record and is not applied.
 

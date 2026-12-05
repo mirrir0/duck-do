@@ -83,7 +83,8 @@ adds:
 --js-library ${CMAKE_SOURCE_DIR}/src/host_bridge.js
 ```
 
-Only `duckdb_web_query_run_async` is wrapped with `WebAssembly.promising`.
+Only the exports named here are wrapped with `WebAssembly.promising`. `0012`
+names `duckdb_web_query_run_async`; `0020` adds `duckdb_web_quack_handle`.
 Everything else keeps its ordinary synchronous signature. `host_bridge.js` is the
 new JS library added by `0016`.
 
@@ -277,13 +278,15 @@ function that does not exist. The extension is compiled remote-only: its store
 half needs Relate's native C ABI, which a Worker cannot link, so the build uses
 the same wire code and schema the native extension uses.
 
-### `0019-wasm-birdshot-extension.patch`
+### `0019-wasm-birdshot-extension.patch` (optional)
 
 **Files:** `extension_config_wasm.cmake`, `lib/CMakeLists.txt`,
 `lib/cmake/duckdb.cmake`, `lib/src/webdb.cc`.
 
 Birdshot is the enforcement path: auth/authz hooks, the grant store, and the audit
-ring. It follows exactly the `0018` pattern — config entry, static-link list,
+ring. It is **opt-in** and not part of the demo: a module without it does not
+enforce anything, which is the right answer for a database that is not governed
+by a policy engine. Set `DUCKDB_BIRDSHOT_DIR` to link it. It follows exactly the `0018` pattern — config entry, static-link list,
 archive, compile define, describe registration — and for the same reason: an entry
 point nobody calls registers nothing, and a module that loads and answers queries
 while enforcing nothing is worse than one that refuses to start.
@@ -297,6 +300,21 @@ socket for an agent to present a token on.
 `0017`, `0018` and `0019` are cumulative and optional in the same way: each block
 is guarded by its own environment variable, so a build with only quack produces a
 module with only quack.
+
+### `0020-quack-async-suspend.patch`
+
+**Files:** `lib/CMakeLists.txt`, `lib/src/webdb_api.cc`.
+
+A quack statement can itself reach the network: a remote DuckDB running
+`cypher(url, …)` posts to a Relate graph while it answers the quack request.
+The transport may only suspend from an export wrapped with
+`WebAssembly.promising`, and `duckdb_web_quack_handle` was not.
+
+The patch adds `duckdb_web_quack_handle` to `JSPI_EXPORTS` and raises
+`web::ScopedSuspend` for the duration of the handler. The export now always
+returns a promise, so the host awaits it: `DuckDB.quackHandleAsync` and
+`DuckDBStore.quackHandleAsync`. There is no synchronous quack handle any more —
+calling one would read a promise as a pointer.
 
 ## 3. The quack extension patches
 
@@ -411,13 +429,13 @@ exist. The module is only ever instantiated in a Worker, so the script says so
 instead of guessing. This is also why the README's `wrangler.jsonc` does not need
 to define `process.versions.node` away.
 
-**The stub check.** Before syncing, the script greps the glue for
-`duckdb_extension_{quack,relate,birdshot}_describe`. If one is present, the
+**The stub check.** Before syncing, the script greps the glue for the
+`duckdb_extension_*_describe` of every extension it asked for — quack and relate,
+and birdshot only when `DUCKDB_BIRDSHOT_DIR` is set. If one is present, the
 extension is an emscripten abort stub — compiled, referenced, but not linked.
-The build is green and the engine traps at open with `missing function: …`. It
-also refuses to sync a module whose `.wasm` does not contain
-`birdshot_assert_session`. A rebuild that quietly drops the enforcement path is
-the failure this check exists to prevent.
+The build is green and the engine traps at open with `missing function: …`. When
+birdshot is opted in, the script also refuses to sync a module without
+`birdshot_assert_session`; when it is not, the module is built without it.
 
 **Provenance.** The script prints the exact duckdb-wasm commit, DuckDB version,
 nanoarrow commit and build mode, so the values in this repository's README can be

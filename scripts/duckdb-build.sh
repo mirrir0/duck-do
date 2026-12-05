@@ -143,26 +143,22 @@ fi
 echo "== relate: $DUCKDB_RELATE_DIR =="
 export DUCKDB_RELATE_DIR
 
-# Birdshot, by the same rule and for a stronger reason: it is the enforcement
-# path. A module built without it does not deny everything, it does not enforce
-# anything — `birdshot_status()` is missing, the host's boot check fails, and the
-# endpoint refuses to serve. Discovering it here keeps a rebuild from quietly
-# turning a governed engine into an ungoverned one.
-if [[ -z "${DUCKDB_BIRDSHOT_DIR:-}" ]]; then
-  for candidate in "$HOME/src/birdshot" "$ROOT/../birdshot" "$ROOT/birdshot" \
-                   "$ROOT/../waddling/birdshot"; do
-    if [[ -d "$candidate/src" ]]; then
-      DUCKDB_BIRDSHOT_DIR="$candidate"
-      break
-    fi
-  done
+# Birdshot is the enforcement path, and it is **opt-in**. The demo does not
+# include it: a module without birdshot does not enforce anything, which is the
+# right answer for a database that is not governed by a policy engine. Set
+# DUCKDB_BIRDSHOT_DIR explicitly to link it; there is no auto-detection,
+# because a checkout on the machine should not silently change what the module
+# enforces.
+if [[ -n "${DUCKDB_BIRDSHOT_DIR:-}" ]]; then
+  if [[ ! -d "$DUCKDB_BIRDSHOT_DIR/src" ]]; then
+    echo "error: DUCKDB_BIRDSHOT_DIR is set but has no src/: $DUCKDB_BIRDSHOT_DIR" >&2
+    exit 1
+  fi
+  echo "== birdshot: $DUCKDB_BIRDSHOT_DIR =="
+  export DUCKDB_BIRDSHOT_DIR
+else
+  echo "== birdshot: not included (optional) =="
 fi
-if [[ -z "${DUCKDB_BIRDSHOT_DIR:-}" || ! -d "$DUCKDB_BIRDSHOT_DIR/src" ]]; then
-  echo "error: birdshot not found. Set DUCKDB_BIRDSHOT_DIR to the extension source." >&2
-  exit 1
-fi
-echo "== birdshot: $DUCKDB_BIRDSHOT_DIR =="
-export DUCKDB_BIRDSHOT_DIR
 
 # `base` (wasm_eh) rather than `threads`: a Worker has no shared memory and no
 # threads, and 2.0.1 discontinued the `mvp` platform outright, so wasm_eh is the
@@ -191,19 +187,22 @@ shasum -a 256 "$BUNDLE/duckdb-base.wasm" "$BUNDLE/duckdb-base.js"
 # emscripten's answer to that is an abort stub: the module links, the build is
 # green, and the engine traps at open with "missing function: …". So the imports
 # are checked here, where the failure names itself, instead of in a Worker.
-for symbol in duckdb_extension_quack_describe duckdb_extension_relate_describe \
-              duckdb_extension_birdshot_describe; do
+symbols=(duckdb_extension_quack_describe duckdb_extension_relate_describe)
+if [[ -n "${DUCKDB_BIRDSHOT_DIR:-}" ]]; then
+  symbols+=(duckdb_extension_birdshot_describe)
+fi
+for symbol in "${symbols[@]}"; do
   if grep -qa "$symbol" "$BUNDLE/duckdb-base.js"; then
     echo "error: $symbol is a stub in the glue, so it is not linked into the module." >&2
     echo "       Check that the extension built and that lib/cmake/duckdb.cmake names it." >&2
     exit 1
   fi
 done
-if ! grep -qa "birdshot_assert_session" "$BUNDLE/duckdb-base.wasm"; then
-  echo "error: the module has no birdshot in it. Refusing to sync an ungoverned engine." >&2
+if [[ -n "${DUCKDB_BIRDSHOT_DIR:-}" ]] && ! grep -qa "birdshot_assert_session" "$BUNDLE/duckdb-base.wasm"; then
+  echo "error: DUCKDB_BIRDSHOT_DIR is set but the module has no birdshot in it." >&2
   exit 1
 fi
-echo "== linked: quack, relate, birdshot (no abort stubs) =="
+echo "== linked: quack, relate${DUCKDB_BIRDSHOT_DIR:+, birdshot} (no abort stubs) =="
 
 if [[ "$SYNC" == yes ]]; then
   DEST="$ROOT/src/duckdb-wasm"

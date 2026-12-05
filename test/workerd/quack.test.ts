@@ -44,7 +44,7 @@ const pair = async () => {
     if (!url.includes("quack.test")) return originalFetch(input as never, init);
     requests++;
     const body = init?.body ? new Uint8Array(init.body as ArrayBuffer) : new Uint8Array(0);
-    return new Response(server.quackHandle(body, "127.0.0.1", TOKEN), {
+    return new Response(await server.quackHandleAsync(body, "127.0.0.1", TOKEN), {
       status: 200,
       headers: { "content-type": "application/vnd.duckdb" },
     });

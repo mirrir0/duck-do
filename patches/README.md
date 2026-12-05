@@ -17,7 +17,8 @@ Applied by `scripts/duckdb-build.sh` to a `duckdb-wasm` checkout at
 | `0016-jspi-http-transport.patch` | `lib/` | JSPI `fetch` transport in `host_bridge.js`; host CSPRNG; one `HostFetch` for all verbs |
 | `0017-wasm-extension-config.patch` | `extension_config_wasm.cmake` | trim and **link** the extension set; opt-in quack and relate |
 | `0018-wasm-relate-extension.patch` | `lib/` | statically link and register the relate extension |
-| `0019-wasm-birdshot-extension.patch` | `lib/` | statically link and register the birdshot extension |
+| `0019-wasm-birdshot-extension.patch` | `lib/` | statically link and register the birdshot extension (optional; `DUCKDB_BIRDSHOT_DIR`) |
+| `0020-quack-async-suspend.patch` | `lib/` | make the quack handler a JSPI export, so a quack statement can itself reach the network (`cypher()`) |
 
 `0013` is applied to the nanoarrow submodule, not the parent; the script handles
 it explicitly.
